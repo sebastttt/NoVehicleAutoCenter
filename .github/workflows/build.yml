@@ -1,0 +1,44 @@
+name: Build NoVehicleAutoCenter
+
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ 'v*' ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup MSYS2 UCRT64 Clang
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: false
+          install: mingw-w64-ucrt-x86_64-clang
+
+      - name: Build NoVehicleAutoCenter.asi
+        shell: msys2 {0}
+        run: |
+          mkdir -p dist
+          clang -shared -O2 -Wall -Wextra -Werror -o dist/NoVehicleAutoCenter.asi src/NoVehicleAutoCenter.c -lpsapi -luser32
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NoVehicleAutoCenter
+          path: dist/NoVehicleAutoCenter.asi
+
+      - name: Attach to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/NoVehicleAutoCenter.asi
